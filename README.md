@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# My Blog
+
+A blog built with Next.js (App Router), MDX, and Tailwind CSS.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `content/posts/*.mdx` — blog posts (Markdown + frontmatter)
+- `src/lib/posts.ts` — reads and parses posts from `content/posts`
+- `src/lib/config.ts` — site name, description, nav links, social links
+- `src/app/page.tsx` — homepage with recent posts
+- `src/app/blog/page.tsx` — full blog index
+- `src/app/blog/[slug]/page.tsx` — individual post page
+- `src/app/about/page.tsx` — about page
 
-## Learn More
+## Writing a New Post
 
-To learn more about Next.js, take a look at the following resources:
+Create a new file in `content/posts/`, e.g. `content/posts/my-new-post.mdx`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```md
+---
+title: "My New Post"
+date: "2026-06-20"
+description: "A short summary shown on the blog index."
+tags: ["nextjs", "thoughts"]
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Your content here, in Markdown or MDX.
+```
 
-## Deploy on Vercel
+The post will automatically appear on the homepage and `/blog`, and be available at `/blog/my-new-post`. No restart needed in dev — just save the file.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Customizing Site Info
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Edit `src/lib/config.ts` to update the site name, description, and social links (GitHub, Twitter, LinkedIn).
+
+## Deploying to Vercel
+
+1. Push this repository to GitHub.
+2. Go to [vercel.com/new](https://vercel.com/new) and import the repository.
+3. Vercel auto-detects Next.js — no config needed. Click **Deploy**.
+4. Every push to `main` triggers a production deploy; pull requests get preview deployments automatically.
+
+### Deploying via CLI
+
+```bash
+npm i -g vercel
+vercel        # preview deploy
+vercel --prod # production deploy
+```
+
+## Build
+
+```bash
+npm run build
+npm start
+```

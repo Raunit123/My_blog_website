@@ -1,0 +1,28 @@
+---
+title: "A Few Lessons From a Long Debugging Session"
+date: "2026-06-10"
+description: "Some general principles I keep coming back to when chasing down tricky bugs."
+tags: ["debugging", "engineering"]
+---
+
+Every engineer has a war story about a bug that took way longer than it should have. Here are a few principles that consistently help.
+
+## 1. Reproduce first, fix second
+
+Don't touch the code until you can reliably reproduce the issue. A fix for a bug you can't reproduce is just a guess.
+
+## 2. Bisect the problem space
+
+Binary search isn't just for arrays. Comment out half the code, revert half the commits, disable half the config — narrow the search space fast.
+
+## 3. Read the error message twice
+
+The second read often reveals the actual problem, not the one you assumed from the first glance.
+
+## 4. Write down what you've ruled out
+
+A running list of "things that are NOT the cause" prevents you from re-checking the same dead ends an hour later.
+
+---
+
+None of this is novel, but it's easy to forget under pressure. Writing it down here mostly for future-me.
