@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: "Your Blog",
+  name: "Xpost",
   description: "Notes on software engineering, side projects, and things I learn along the way.",
   url: "https://example.com",
   author: "Raunit Kumar Singh",

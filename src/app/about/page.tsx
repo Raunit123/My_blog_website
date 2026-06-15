@@ -16,9 +16,15 @@ export default function AboutPage() {
           about the things I build, break, and learn along the way.
         </p>
         <p>
-          Replace this page with your own bio, background, and whatever you
-          want visitors to know about you.
+          I am currently focused on improving my system design,backend development and 
+          AI engineering skills while exploring opportunities in software development.
         </p>
+
+        <p>
+          When I'm not coding, you will find me learning new technologies reading technical books,
+          contributing to personal projects, or preparing for next challenge.
+        </p>
+        
       </div>
     </div>
   );
