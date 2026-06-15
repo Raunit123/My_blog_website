@@ -1,28 +1,164 @@
 ---
 title: "A Few Lessons From a Long Debugging Session"
-date: "2026-06-10"
-description: "Some general principles I keep coming back to when chasing down tricky bugs."
-tags: ["debugging", "engineering"]
+description: "What an evening lost to a stubborn bug taught me about reading errors, slowing down, and trusting the process over the panic."
+date: "2026-06-15"
+tags: ["debugging", "python", "developer-life", "lessons-learned"]
+author: "Your Name"
 ---
 
-Every engineer has a war story about a bug that took way longer than it should have. Here are a few principles that consistently help.
+# A Few Lessons From a Long Debugging Session
 
-## 1. Reproduce first, fix second
+There is a particular kind of tired that only comes from debugging. It is not the
+tiredness of having written a lot of code, or of having solved something hard. It is
+the tiredness of having stared at something that *should* work, watched it not work,
+and slowly run out of ideas about why.
 
-Don't touch the code until you can reliably reproduce the issue. A fix for a bug you can't reproduce is just a guess.
+I had one of those evenings recently. A small script — barely forty lines — that read
+a text file and asked an LLM to summarize it. Nothing exotic. The kind of thing you'd
+expect to finish in fifteen minutes. It took me closer to three hours, and somewhere
+in the middle of those three hours I learned more than the script itself was ever
+going to teach me.
 
-## 2. Bisect the problem space
+Here are the lessons I walked away with.
 
-Binary search isn't just for arrays. Comment out half the code, revert half the commits, disable half the config — narrow the search space fast.
+## 1. The error message is usually telling the truth
 
-## 3. Read the error message twice
+My first instinct, when something breaks, is to distrust the error. *That can't be
+right*, I think. *I clearly set that variable. The model name is obviously correct.
+The library must be confused.*
 
-The second read often reveals the actual problem, not the one you assumed from the first glance.
+The library is almost never confused.
 
-## 4. Write down what you've ruled out
+When I finally got this error:
 
-A running list of "things that are NOT the cause" prevents you from re-checking the same dead ends an hour later.
+```text
+Error code: 404 - {'type': 'error', 'error': {'type': 'not_found_error',
+'message': 'model: claude-sonnet-4-20250514'}}
+```
 
----
+I spent a good while assuming the problem was my API key, my network, my installation —
+anything except the obvious thing the message was pointing at. The model name. It said,
+in plain text, that it could not find the model I named. It was right. The model had
+been deprecated, and I was still calling it by a string I'd copied months earlier.
 
-None of this is novel, but it's easy to forget under pressure. Writing it down here mostly for future-me.
+The lesson isn't "read the error message." Everyone says that. The lesson is **believe
+the error message before you believe yourself.** Your memory of what your code does is a
+story you tell yourself. The error is data.
+
+## 2. A typo can wear the costume of a deep bug
+
+Later in the same session, I hit this:
+
+```text
+Error: Missing required arguments; Expected either ('max_tokens',
+'messages' and 'model') ...
+```
+
+I read that and my brain immediately went somewhere complicated. *Is my SDK version
+wrong? Did the API signature change? Is there some new required parameter?* I opened
+the changelog. I started reading migration guides.
+
+The actual problem was that I had written `messaage` instead of `messages`.
+
+One extra `a`. Python happily accepted it as an unexpected keyword argument and then,
+of course, complained that the *real* `messages` argument was missing. The error was
+accurate. My eyes just slid right over the typo because I "knew" what the word was
+supposed to say.
+
+We are pattern-matching machines, and that is exactly the problem. When you read your
+own code, you don't see what's on the screen — you see what you *meant* to type. This
+is why reading your code out loud, character by character, or having someone else look
+at it, breaks the spell so reliably. A fresh pair of eyes isn't smarter. It just hasn't
+memorized the lie yet.
+
+## 3. "It works on my machine" often means "my environment is doing me a favor"
+
+The most disorienting bug of the night was this one:
+
+```text
+TypeError: Could not resolve authentication method. Expected one of
+api_key, auth_token, or credentials to be set.
+```
+
+The script had worked an hour earlier. I had changed *nothing* about the
+authentication code. And yet here it was, refusing to find my API key.
+
+What had actually happened: I'd opened a new terminal window. The environment variable
+holding my key lived only in the *old* window, set with a one-off `export`. The new
+shell knew nothing about it. My code was fine. My environment had quietly changed out
+from under me.
+
+The lesson here is bigger than environment variables. So much of what we call "it
+works" is really "it works *given a hundred invisible assumptions about my machine's
+current state.*" The moment one of those assumptions shifts — a new shell, a different
+directory, a dependency that updated overnight — the magic evaporates. Good engineering
+is largely the practice of making those invisible assumptions **explicit and
+reproducible**: a `.env` file instead of a transient `export`, a pinned dependency
+instead of "whatever's installed," a config that travels with the project instead of
+living in your head.
+
+## 4. Change one thing at a time, or you'll never know what fixed it
+
+At my most frustrated, I did the thing we all do: I started changing several things at
+once. New model name, *and* a tweak to the API key handling, *and* a reshuffle of the
+try/except block. Then I ran it.
+
+It still failed — but now I had no idea which of my changes mattered, which were
+harmless, and which had introduced a *new* problem on top of the old one. I'd turned
+one bug into a fog.
+
+I forced myself to undo everything and go back to a known state. Then I changed exactly
+one thing, ran it, observed, and only then changed the next. It is slower. It feels
+slower. But "slower and certain" beats "faster and lost" every single time. Debugging
+is a search problem, and you cannot bisect a space you keep scrambling.
+
+## 5. Step away before you start guessing
+
+There's a clear line in every long debugging session where I stop *reasoning* and start
+*guessing*. Reasoning sounds like "the error says X, so let me check Y." Guessing sounds
+like "I don't know, let me just try changing this and see." Once I cross that line, I
+stop being an engineer and become a person mashing keys at a slot machine.
+
+The fix is almost insultingly simple: get up. Walk to the kitchen. The number of bugs
+I've solved in the ninety seconds it takes to fill a glass of water is genuinely
+embarrassing. Stepping away doesn't make me smarter. It just lets the tunnel vision
+relax enough for the obvious thing to become obvious again.
+
+## 6. Write down what you tried
+
+Around hour two, I realized I'd checked the same thing three separate times because I
+couldn't remember whether I'd already ruled it out. That's a waste, and it's avoidable.
+Now I keep a scratch file open during any bug that lasts more than a few minutes:
+
+```text
+- 404 on model name -> FIXED, was deprecated, updated string
+- still failing: auth error
+  - checked api_key var in code: looks fine
+  - echo $ANTHROPIC_API_KEY -> EMPTY (!!) <- this is it
+```
+
+It feels like overhead. It is the opposite of overhead. A debugging log turns a chaotic,
+circular hunt into a linear record of what's actually been eliminated. It's also weirdly
+calming — the act of writing "here is what I know" pulls you out of the panic and back
+into the method.
+
+## What I actually took away
+
+If I zoom out, none of these lessons are really about Python, or APIs, or any specific
+tool. They're about the *posture* you bring to a problem that's resisting you:
+
+- **Trust the evidence over your assumptions.** The error is data; your memory is a story.
+- **Suspect the simple thing first.** It's a typo more often than it's a framework bug.
+- **Make your environment reproducible**, so "it works" means something durable.
+- **Move in single, reversible steps**, so you always know what changed.
+- **Notice when reasoning becomes guessing**, and step away the moment it does.
+- **Keep a record**, so the search moves forward instead of in circles.
+
+The script works now, by the way. It reads a file, summarizes it, and saves the result.
+It is exactly as unremarkable as I expected it to be when I started. But I'm oddly
+grateful for the three hours it cost me, because the script was never the point. The
+debugging was. And debugging, more than writing code, is where you actually learn to
+think like an engineer.
+
+The next bug is already out there waiting. I think I'll be a little quieter, a little
+slower, and a lot more willing to believe the error message when I meet it.
